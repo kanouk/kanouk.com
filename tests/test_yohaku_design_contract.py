@@ -285,6 +285,12 @@ class YohakuDesignContractTests(unittest.TestCase):
         self.assertIn("hasPageProfileSidebar", base)
         self.assertIn("<ProfileCard />", article)
         self.assertIn('src="/kano-profile.webp"', profile)
+        # The kanolog.net profile box's mini cover sits above the icon and stays decorative.
+        self.assertRegex(
+            profile,
+            r'profile-card__cover" aria-hidden="true">[\s\S]*src="/kano-profile-cover\.webp"[\s\S]*alt=""[\s\S]*profile-card__visual',
+        )
+        self.assertTrue((WEB_ROOT / "public/kano-profile-cover.webp").is_file())
         self.assertIn('href="/favicon.svg"', head)
         self.assertIn('href="/kano-profile.png"', head)
 

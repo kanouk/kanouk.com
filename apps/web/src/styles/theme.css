@@ -502,10 +502,24 @@ main:focus { outline: none; }
 	border-radius: var(--radius);
 	background: var(--paper-raised);
 }
+/* Mini cover carried over from the kanolog.net profile box; the icon overlaps its lower edge. */
+.profile-card__cover {
+	height: 5.5rem;
+	margin: -1.5rem -1.4rem 0;
+	background: var(--paper);
+}
+.profile-card__cover-image {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: 50% 92%; /* the open doors and the wood floor, not the blank upper wall */
+}
 .profile-card__visual {
 	display: grid;
 	place-items: center;
 }
+.profile-card__cover + .profile-card__visual { margin-top: -2.6rem; }
 .profile-card__image {
 	display: block;
 	width: 4.75rem;
@@ -513,6 +527,10 @@ main:focus { outline: none; }
 	border: 0;
 	border-radius: 50%;
 	object-fit: cover;
+}
+.profile-card__cover + .profile-card__visual .profile-card__image {
+	position: relative;
+	box-shadow: 0 0 0 3px var(--paper-raised);
 }
 .profile-card__body { padding-top: var(--space-3); }
 .profile-card__identity { text-align: center; }
