@@ -24,6 +24,28 @@ export async function changeGeneration(database, name) {
 }
 
 /**
+ * Several stamps read in one query, joined into one string in the order given.
+ * Null when any of them is missing or the read fails, so callers fall back to
+ * their time-based cache instead of a partial stamp.
+ * @param {any} database @param {readonly string[]} names @returns {Promise<string | null>}
+ */
+export async function changeGenerations(database, names) {
+	if (!database || names.length === 0) return null;
+	try {
+		const placeholders = names.map((_, index) => `?${index + 1}`).join(", ");
+		const result = await database
+			.prepare(`SELECT name, gen FROM kanouk_change_gen WHERE name IN (${placeholders})`)
+			.bind(...names)
+			.all();
+		const gens = new Map((result?.results ?? []).map((row) => [row.name, row.gen]));
+		const ordered = names.map((name) => gens.get(name));
+		return ordered.every((gen) => typeof gen === "string" && gen) ? ordered.join(".") : null;
+	} catch {
+		return null;
+	}
+}
+
+/**
  * @template T
  * @param {any} database
  * @param {string} name  the change stamp the value depends on
