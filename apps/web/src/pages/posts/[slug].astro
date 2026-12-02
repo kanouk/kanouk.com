@@ -42,7 +42,7 @@ import {
 	normalizeLegacyAlbumCards,
 } from "../../utils/legacy-album-cards.mjs";
 import { startSharedBlogQueries } from "../../utils/shared-queries";
-import { sharedPostList, termListKey } from "../../utils/post-list-memo.mjs";
+import { postListStamp, sharedPostList, termListKey } from "../../utils/post-list-memo.mjs";
 import { adjacentPostId } from "../../utils/adjacent-post.mjs";
 import { visibleTags } from "../../utils/hidden-tags.mjs";
 import {
@@ -100,6 +100,8 @@ const adjacentPost = async (direction: "older" | "newer") => {
 const tagTermsPromise = getEntryTerms("posts", post.data.id, "tag");
 const categoryTermsPromise = getEntryTerms("posts", post.data.id, "category");
 const relatedLimit = relatedCandidateLimit();
+// One D1 read for the change stamps the three candidate lists are keyed by.
+const postListStampPromise = postListStamp(env?.DB);
 const relatedByTagPromise = tagTermsPromise.then(async (terms) => {
 	// Hidden housekeeping tags never make posts "related"; no tags, no query.
 	const slugs = relatedTagSlugs(terms);
@@ -109,7 +111,7 @@ const relatedByTagPromise = tagTermsPromise.then(async (terms) => {
 		where: { tag: slugs },
 		orderBy: { published_at: "desc" },
 		limit: relatedLimit,
-	}));
+	}), { stamp: await postListStampPromise });
 	if (Astro.cache?.enabled) Astro.cache.set(result.cacheHint);
 	return result.entries;
 });
@@ -121,13 +123,13 @@ const relatedByCategoryPromise = categoryTermsPromise.then(async (terms) => {
 		where: { category: slugs },
 		orderBy: { published_at: "desc" },
 		limit: relatedLimit,
-	}));
+	}), { stamp: await postListStampPromise });
 	if (Astro.cache?.enabled) Astro.cache.set(result.cacheHint);
 	return result.entries;
 });
 const sidebarDataPromise = Promise.all([
 	tagTermsPromise,
-	sharedPostList(`recent:${relatedLimit}`, () => getEmDashCollection("posts", { status: "published", orderBy: { published_at: "desc" }, limit: relatedLimit })),
+	postListStampPromise.then((stamp) => sharedPostList(`recent:${relatedLimit}`, () => getEmDashCollection("posts", { status: "published", orderBy: { published_at: "desc" }, limit: relatedLimit }), { stamp })),
 	categoryTermsPromise,
 	adjacentPost("older"),
 	adjacentPost("newer"),
